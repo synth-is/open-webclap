@@ -4,7 +4,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-BUILD="$ROOT/build/six-sines"
+BUILD="${WEBCLAP_BUILD_DIR:-$ROOT/build/six-sines}"
 WEB="$BUILD/web"
 BUNDLE="$WEB/six-sines.wclap"
 

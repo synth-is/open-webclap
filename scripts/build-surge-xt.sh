@@ -4,7 +4,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-BUILD="$ROOT/build/surge-xt"
+BUILD="${WEBCLAP_BUILD_DIR:-$ROOT/build/surge-xt}"
 WEB="$BUILD/web"
 BUNDLE="$WEB/surge-xt.wclap"
 SURGE="$ROOT/external/surge"

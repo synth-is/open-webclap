@@ -4,7 +4,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-BUILD="$ROOT/build/ripplerx"
+BUILD="${WEBCLAP_BUILD_DIR:-$ROOT/build/ripplerx}"
 WEB="$BUILD/web"
 BUNDLE="$WEB/ripplerx.wclap"
 

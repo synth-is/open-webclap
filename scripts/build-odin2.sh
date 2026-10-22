@@ -4,7 +4,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-BUILD="$ROOT/build/odin2"
+BUILD="${WEBCLAP_BUILD_DIR:-$ROOT/build/odin2}"
 WEB="$BUILD/web"
 BUNDLE="$WEB/odin2.wclap"
 
