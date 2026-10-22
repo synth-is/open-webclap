@@ -153,6 +153,11 @@ endif()
 
 list(APPEND UI_LINK_OPTIONS "SHELL:--preload-file ${FACTORY_DIR}@/factory")
 
+# Binaryen 124 (Emscripten 4.0.x) crashes (SIGBUS) in its StackIR optimisation on this module when it contains exnref
+# exceptions; -O1 at the ui link skips that pass. Only the editor module, only with WEBCLAP_EXNREF.
+if(WEBCLAP_EXNREF)
+    list(APPEND UI_LINK_OPTIONS -O1)
+endif()
 target_link_options(ui PRIVATE ${UI_LINK_OPTIONS})
 set_target_properties(ui PROPERTIES
     SUFFIX ".js"
