@@ -1,0 +1,37 @@
+Spectral Shift: the hooks the WebCLAP port needs (SPECTRAL_SHIFT_HEADLESS).
+
+- SPECTRAL_SHIFT_HEADLESS: SpectralShiftAudioProcessor without its editor (module.wasm). The editor runs in
+  the page (ui.wasm), not in this module; hasEditor() and createEditor() are left out here and defined by the
+  port's dsp_main.cpp instead.
+- SPECTRAL_SHIFT_HEADLESS: PluginProcessor.cpp includes PluginEditor.h unconditionally (it is needed for
+  createEditor()); under headless it must not, or the module would pull in the editor's GUI headers and sources.
+
+--- a/Source/PluginProcessor.cpp
++++ b/Source/PluginProcessor.cpp
+@@ -7,7 +7,9 @@
+ */
+ 
+ #include "PluginProcessor.h"
++#if !SPECTRAL_SHIFT_HEADLESS
+ #include "PluginEditor.h"
++#endif
+ 
+ //==============================================================================
+ SpectralShiftAudioProcessor::SpectralShiftAudioProcessor()
+@@ -207,6 +209,8 @@
+ 
+ 
+ //==============================================================================
++#if !SPECTRAL_SHIFT_HEADLESS
++
+ bool SpectralShiftAudioProcessor::hasEditor() const
+ {
+     return true; // (change this to false if you choose to not supply an editor)
+@@ -216,6 +220,7 @@
+ {
+     return new SpectralShiftAudioProcessorEditor (*this);
+ }
++#endif
+ 
+ //==============================================================================
+ void SpectralShiftAudioProcessor::getStateInformation (juce::MemoryBlock& destData)
