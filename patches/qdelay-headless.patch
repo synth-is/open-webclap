@@ -1,0 +1,36 @@
+QDelay: the hooks the WebCLAP port needs (QDELAY_HEADLESS).
+
+- QDELAY_HEADLESS: QDelayAudioProcessor without its editor (module.wasm). The editor runs in the page
+  (ui.wasm), not in this module; hasEditor() and createEditor() are left out here and defined by the port's
+  dsp_main.cpp instead.
+- QDELAY_HEADLESS: PluginProcessor.cpp includes PluginEditor.h unconditionally (it is needed for
+  createEditor()); under headless it must not, or the module would pull in the editor's GUI headers and sources.
+
+--- a/src/PluginProcessor.cpp
++++ b/src/PluginProcessor.cpp
+@@ -1,7 +1,9 @@
+  // Copyright 2025 tilr
+ 
+ #include "PluginProcessor.h"
++#if !QDELAY_HEADLESS
+ #include "PluginEditor.h"
++#endif
+ 
+ class MetaParameterBool : public juce::AudioParameterBool
+ {
+@@ -1002,6 +1004,7 @@
+ }
+ 
+ //==============================================================================
++#if !QDELAY_HEADLESS
+ bool QDelayAudioProcessor::hasEditor() const
+ {
+     return true; // (change this to false if you choose to not supply an editor)
+@@ -1011,6 +1014,7 @@
+ {
+     return new QDelayAudioProcessorEditor (*this);
+ }
++#endif
+ 
+ //==============================================================================
+ void QDelayAudioProcessor::getStateInformation (juce::MemoryBlock& destData)

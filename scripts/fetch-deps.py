@@ -201,6 +201,17 @@ DEPS += [
     ("linear", "Signalsmith-Audio/linear", "54faa9e9b2df4af625ce11823bbe641d89febb07", linear_filter),
 ]
 
+
+# QDelay and its resources, at the pin of qdelay v1.2.3 (3130de7bbbc676b1c69b4dcfc8baa63851b57035). JUCE is the shared one.
+def qdelay_filter(path):
+    return path.startswith("src/") or path == "LICENSE" or path == "README.md" \
+        or (path.startswith("resources/presets/") and path.endswith(".xml")) \
+        or path == "resources/Ubuntu-Medium.ttf"
+
+DEPS += [
+    ("qdelay", "tiagolr/qdelay", "3130de7bbbc676b1c69b4dcfc8baa63851b57035", qdelay_filter),
+]
+
 FONT_PACKAGE ="https://registry.npmjs.org/dejavu-fonts-ttf/-/dejavu-fonts-ttf-2.37.3.tgz"
 FONT_FILES = ["package/ttf/DejaVuSans.ttf", "package/ttf/DejaVuSans-Bold.ttf", "package/LICENSE"]
 
@@ -257,7 +268,7 @@ def fetch_fonts():
 
 # patches/<prefix>-*.patch apply to external/<directory>
 PATCH_TARGETS = [("juce-", "JUCE"), ("six-sines-", "six-sines"), ("ripplerx-", "ripplerx"), ("odin2-", "odin2"),
-                 ("surge-", "surge"), ("spectral-shift-", "spectralshift")]
+                 ("surge-", "surge"), ("spectral-shift-", "spectralshift"), ("qdelay-", "qdelay")]
 
 
 def apply_patches():
