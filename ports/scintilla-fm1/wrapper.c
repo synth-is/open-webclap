@@ -25,9 +25,10 @@
     The plugin also has a webview UI (clap.gui with the "webview" API + clap.webview/3): the bundle
     ships a pure-JS editor at ui/index.html, which the host loads in an iframe and talks to with the
     juce_webclap frame protocol (modules/juce_webclap/juce_webclap_protocol.h). On hello the wrapper
-    sends a paramInfo frame (type 64, port-own: id/flags/min/max/def/name/module/unit/labels per param)
-    followed by a snapshot (type 2, normalised values); the page sends param (3, normalised), gesture
-    (4) and midi (8) frames back.
+    sends a paramInfo frame (type 64, port-own: id/flags/min/max/def/name/module/unit/labels per param),
+    a presets frame (type 65, port-own: the engine's 80 factory patch names) and a snapshot (type 2,
+    normalised values); the page sends param (3, normalised), gesture (4), midi (8) and preset-load
+    (65, u32 index) frames back — a preset load is answered with a fresh snapshot.
 */
 
 #include <math.h>
@@ -755,7 +756,7 @@ static const clap_plugin_gui_t sc_gui_ext = {
 
 /* --- webview frames (little endian: u8 type, u8 flags, u16 reserved, payload; wasm is LE) --- */
 
-enum { F_HELLO = 1, F_SNAPSHOT = 2, F_PARAM = 3, F_GESTURE = 4, F_STATE = 5, F_STREAM = 6, F_RESIZE = 7, F_MIDI = 8, F_PARAM_INFO = 64 };
+enum { F_HELLO = 1, F_SNAPSHOT = 2, F_PARAM = 3, F_GESTURE = 4, F_STATE = 5, F_STREAM = 6, F_RESIZE = 7, F_MIDI = 8, F_PARAM_INFO = 64, F_PRESETS = 65 };
 
 static uint8_t *fw_hdr(uint8_t *p, uint8_t type) { *p++ = type; *p++ = 0; *p++ = 0; *p++ = 0; return p; }
 static uint8_t *fw_u16(uint8_t *p, uint16_t v) { memcpy(p, &v, 2); return p + 2; }
@@ -807,6 +808,17 @@ static uint32_t build_param_info(sc_plugin_t *s)
     return (uint32_t)(p - s->frame);
 }
 
+/* Port-own frame 65: the engine's 80 factory patches (40 original ROM PRESETS + 40 MEMORIES),
+ * as names. The page sends the same type back with u32 index to load one. */
+static uint32_t build_presets(sc_plugin_t *s)
+{
+    uint8_t *p = fw_hdr(s->frame, F_PRESETS);
+    p = fw_u32(p, SC_N_PRESETS);
+    for (unsigned i = 0; i < SC_N_PRESETS; i++)
+        p = fw_str(p, sc_preset_name(i));
+    return (uint32_t)(p - s->frame);
+}
+
 /* Snapshot frame: all parameters, normalised 0..1, no state blob (the page does not edit state). */
 static uint32_t build_snapshot(sc_plugin_t *s)
 {
@@ -831,7 +843,17 @@ static bool sc_webview_receive(const clap_plugin_t *plugin, const void *buffer, 
     case F_HELLO:
         if (end - p < 4) return false;
         if (!webview_send(s, build_param_info(s))) return false;
+        if (!webview_send(s, build_presets(s))) return false;
         return webview_send(s, build_snapshot(s));
+    case F_PRESETS: { /* u32 index: load a factory patch, then push a fresh snapshot */
+        if (end - p < 4) return false;
+        uint32_t index;
+        memcpy(&index, p, 4);
+        sc_preset_load(index, &s->synth.patch);
+        sc_reprep(&s->synth);
+        sc_post(&s->synth, SC_EV_PATCH, 0, 0);
+        return webview_send(s, build_snapshot(s));
+    }
     case F_PARAM: { /* u32 id, f64 normalised value */
         if (end - p < 12) return false;
         clap_id id;

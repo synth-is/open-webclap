@@ -9,8 +9,10 @@
                  midi(8, 1..3 raw MIDI bytes)
       DSP -> UI  paramInfo(64: u32 count, per param u32 id, u32 flags, f64 min/max/def,
                  str name, str module, str unit, u16 nLabels, str labels...)
+                 presets(65: u32 count, str name per factory patch)
                  snapshot(2: u32 count, per param u32 id + f64 norm, u32 stateSize)
                  param(3, u32 id, f64 norm)
+      UI -> DSP  presets(65: u32 index — load that factory patch; answered with a snapshot)
     "str" is u16 length + UTF-8 bytes, no NUL. Values in param/snapshot frames are normalised 0..1.
 -->
 <html lang="en">
@@ -26,14 +28,13 @@
         font: 12px/1.4 -apple-system, "Segoe UI", Roboto, sans-serif;
         user-select: none;
     }
-    #head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
     h1 { font-size: 14px; margin: 0 0 2px; color: #f0f2f5; }
     h1 small { color: #8a8f98; font-weight: normal; margin-left: 8px; }
-    /* Photo of the original Elka Synthex, hotlinked (not bundled: the image is copyrighted).
-       Hidden when offline or the link dies. */
-    #head img {
-        height: 58px; max-width: 46%; object-fit: cover;
-        border: 1px solid #2a2e36; border-radius: 4px;
+    #presetbar { display: flex; align-items: center; gap: 6px; margin: 4px 0 0; }
+    #presetbar label { color: #9aa0ab; font-size: 11px; }
+    #presetbar select {
+        flex: 0 1 320px; background: #22252c; color: #d7dae0;
+        border: 1px solid #343945; border-radius: 3px; padding: 2px 4px; font-size: 11px;
     }
     #keys { display: flex; margin: 10px 0 12px; padding: 0 2px; }
     #keys .w {
@@ -63,20 +64,15 @@
 </style>
 </head>
 <body>
-<div id="head">
 <h1>Scintilla FM-1 <small>Elka Synthex emulation · WebCLAP webview UI</small></h1>
-<img src="https://greatsynthesizers.com/wp/wp-content/uploads/2011/11/Elka-Synthex-Synthesizer-32.jpg"
-     alt="Elka Synthex — the analog synthesizer being emulated (photo: greatsynthesizers.com)"
-     title="Elka Synthex (photo: greatsynthesizers.com)"
-     referrerpolicy="no-referrer" onerror="this.style.display='none'">
-</div>
+<div id="presetbar"><label for="presets">Factory preset</label><select id="presets"></select></div>
 <div id="keys"></div>
 <div id="groups"></div>
 <div id="status">connecting…</div>
 <script>
 "use strict";
 
-const F_HELLO = 1, F_SNAPSHOT = 2, F_PARAM = 3, F_GESTURE = 4, F_MIDI = 8, F_PARAM_INFO = 64;
+const F_HELLO = 1, F_SNAPSHOT = 2, F_PARAM = 3, F_GESTURE = 4, F_MIDI = 8, F_PARAM_INFO = 64, F_PRESETS = 65;
 const STEPPED = 1; // CLAP_PARAM_IS_STEPPED
 
 const params = [];          // {id, flags, min, max, def, name, module, unit, labels, value, row, control, valEl}
@@ -122,6 +118,14 @@ function sendMidi(bytes) {
     frame(F_MIDI, () => Uint8Array.from(bytes));
 }
 
+function sendPreset(index) {
+    frame(F_PRESETS, () => {
+        const b = new Uint8Array(4);
+        new DataView(b.buffer).setUint32(0, index, true);
+        return b;
+    });
+}
+
 // ------------------------------------------------------------------ parsing
 
 function readStr(v, pos) {
@@ -134,6 +138,7 @@ function onFrame(buf) {
     const v = new DataView(buf);
     const type = v.getUint8(0);
     if (type === F_PARAM_INFO) parseParamInfo(v);
+    else if (type === F_PRESETS) parsePresets(v, buf);
     else if (type === F_SNAPSHOT) parseSnapshot(v);
     else if (type === F_PARAM) {
         const id = v.getUint32(4, true), norm = v.getFloat64(8, true);
@@ -166,6 +171,20 @@ function parseParamInfo(v) {
     }
     buildUI();
     document.getElementById("status").textContent = `${count} parameters · hello answered`;
+}
+
+function parsePresets(v, buf) {
+    let pos = 4;
+    const count = v.getUint32(pos, true); pos += 4;
+    const sel = document.getElementById("presets");
+    sel.textContent = "";
+    for (let i = 0; i < count; i++) {
+        let s; [s, pos] = readStr(v, buf, pos);
+        const op = document.createElement("option");
+        op.textContent = `${i}: ${s}`;
+        sel.appendChild(op);
+    }
+    sel.onchange = () => sendPreset(sel.selectedIndex);
 }
 
 function parseSnapshot(v) {
