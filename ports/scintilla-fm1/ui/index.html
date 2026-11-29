@@ -26,8 +26,15 @@
         font: 12px/1.4 -apple-system, "Segoe UI", Roboto, sans-serif;
         user-select: none;
     }
+    #head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
     h1 { font-size: 14px; margin: 0 0 2px; color: #f0f2f5; }
     h1 small { color: #8a8f98; font-weight: normal; margin-left: 8px; }
+    /* Photo of the original Elka Synthex, hotlinked (not bundled: the image is copyrighted).
+       Hidden when offline or the link dies. */
+    #head img {
+        height: 58px; max-width: 46%; object-fit: cover;
+        border: 1px solid #2a2e36; border-radius: 4px;
+    }
     #keys { display: flex; margin: 10px 0 12px; padding: 0 2px; }
     #keys .w {
         width: 30px; height: 84px; background: #e8e9ec; border: 1px solid #9a9da5;
@@ -56,7 +63,13 @@
 </style>
 </head>
 <body>
+<div id="head">
 <h1>Scintilla FM-1 <small>Elka Synthex emulation · WebCLAP webview UI</small></h1>
+<img src="https://greatsynthesizers.com/wp/wp-content/uploads/2011/11/Elka-Synthex-Synthesizer-32.jpg"
+     alt="Elka Synthex — the analog synthesizer being emulated (photo: greatsynthesizers.com)"
+     title="Elka Synthex (photo: greatsynthesizers.com)"
+     referrerpolicy="no-referrer" onerror="this.style.display='none'">
+</div>
 <div id="keys"></div>
 <div id="groups"></div>
 <div id="status">connecting…</div>
