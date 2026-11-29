@@ -36,6 +36,11 @@ cp "$ROOT/ports/$SLUG/LICENSE" "$BUNDLE/LICENSE"
 cp "$ROOT/external/clap/LICENSE" "$BUNDLE/licenses/clap-MIT.txt"
 sed -e "s|@SOURCE_URL@|$source_url|" -e "s|@UPSTREAM@|$upstream|" "$ROOT/ports/$SLUG/NOTICES.md.in" > "$BUNDLE/NOTICES.md"
 
+# The webview UI (clap.gui + clap.webview/3): a pure-JS page the host loads from the bundle
+rm -rf "$BUNDLE/ui"
+mkdir -p "$BUNDLE/ui"
+cp "$ROOT/ports/$SLUG/ui/"* "$BUNDLE/ui/"
+
 # The archive hosts import (openDAW: Import WebCLAP...)
 python3 "$ROOT/scripts/pack-wclap.py" "$BUNDLE" "$BUILD/$SLUG.wclap.tar.gz"
 echo "Built $BUNDLE"

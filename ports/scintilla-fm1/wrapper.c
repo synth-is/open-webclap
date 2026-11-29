@@ -21,6 +21,13 @@
     One audio input port is exposed even though the instrument ignores it: the rack's wclap processor
     (burst src/rack/wclap-unit.mjs) always feeds input port 0 and wclap-rack's render() refuses to run
     with an input when the plugin has no input port.
+
+    The plugin also has a webview UI (clap.gui with the "webview" API + clap.webview/3): the bundle
+    ships a pure-JS editor at ui/index.html, which the host loads in an iframe and talks to with the
+    juce_webclap frame protocol (modules/juce_webclap/juce_webclap_protocol.h). On hello the wrapper
+    sends a paramInfo frame (type 64, port-own: id/flags/min/max/def/name/module/unit/labels per param)
+    followed by a snapshot (type 2, normalised values); the page sends param (3, normalised), gesture
+    (4) and midi (8) frames back.
 */
 
 #include <math.h>
@@ -44,6 +51,8 @@
 #include "clap/ext/note-ports.h"
 #include "clap/ext/latency.h"
 #include "clap/ext/tail.h"
+#include "clap/ext/gui.h"
+#include "clap/ext/draft/webview.h"
 #include "clap/plugin-features.h"
 #include "clap/id.h"
 
@@ -72,6 +81,10 @@ typedef struct
     uint32_t eng_len;         /* valid frames in eng[] */
     uint64_t eng_base;        /* engine frame index of eng[0] */
     uint64_t host_frames;     /* host frames rendered so far */
+    /* webview UI (clap.gui + clap.webview/3) */
+    const clap_host_webview_t *host_webview; /* cached at init, NULL if the host has no webview ext */
+    bool gui_created, gui_open;
+    uint8_t frame[32768];     /* scratch for one outbound protocol frame */
 } sc_plugin_t;
 
 /* ------------------------------------------------------------------ parameters */
@@ -271,6 +284,27 @@ static void render_host(sc_plugin_t *s, float *L, float *R, uint32_t count)
 
 /* ------------------------------------------------------------------ events */
 
+/* Raw MIDI bytes (a CLAP_EVENT_MIDI or a webview midi frame): note on/off + pitch bend. */
+static void handle_midi(sc_plugin_t *s, const uint8_t *d)
+{
+    uint8_t st = d[0] & 0xf0;
+    if (st == 0x90 && d[2] > 0) {
+        int note = d[1] + s->tune_st;
+        if (note < 0) note = 0;
+        if (note > 127) note = 127;
+        sc_note_on(&s->synth, note, (int32_t)(d[2] * 65536.0 / 127.0 + 0.5));
+    } else if (st == 0x80 || (st == 0x90 && d[2] == 0)) {
+        int note = d[1] + s->tune_st;
+        if (note < 0) note = 0;
+        if (note > 127) note = 127;
+        sc_note_off(&s->synth, note);
+    } else if (st == 0xe0) {
+        int v = d[1] | (d[2] << 7); /* 0..16383, center 8192 */
+        double range = 12.0 * (s->synth.perf.bend_osc / 65536.0);
+        sc_pitch_bend(&s->synth, (int32_t)((v - 8192) / 8192.0 * range * 65536.0));
+    }
+}
+
 static void handle_event(sc_plugin_t *s, const clap_event_header_t *h)
 {
     switch (h->type) {
@@ -298,22 +332,7 @@ static void handle_event(sc_plugin_t *s, const clap_event_header_t *h)
     }
     case CLAP_EVENT_MIDI: {
         const clap_event_midi_t *m = (const clap_event_midi_t *)h;
-        uint8_t st = m->data[0] & 0xf0;
-        if (st == 0x90 && m->data[2] > 0) {
-            int note = m->data[1] + s->tune_st;
-            if (note < 0) note = 0;
-            if (note > 127) note = 127;
-            sc_note_on(&s->synth, note, (int32_t)(m->data[2] * 65536.0 / 127.0 + 0.5));
-        } else if (st == 0x80 || (st == 0x90 && m->data[2] == 0)) {
-            int note = m->data[1] + s->tune_st;
-            if (note < 0) note = 0;
-            if (note > 127) note = 127;
-            sc_note_off(&s->synth, note);
-        } else if (st == 0xe0) {
-            int v = m->data[1] | (m->data[2] << 7); /* 0..16383, center 8192 */
-            double range = 12.0 * (s->synth.perf.bend_osc / 65536.0);
-            sc_pitch_bend(&s->synth, (int32_t)((v - 8192) / 8192.0 * range * 65536.0));
-        }
+        handle_midi(s, m->data);
         break;
     }
     default:
@@ -333,6 +352,11 @@ static bool sc_plugin_init(const clap_plugin_t *plugin)
     s->rate = SC_FS;
     s->active = false;
     resampler_reset(s);
+    s->gui_created = false;
+    s->gui_open = false;
+    s->host_webview = (s->host && s->host->get_extension)
+        ? (const clap_host_webview_t *)s->host->get_extension(s->host, CLAP_EXT_WEBVIEW)
+        : NULL;
     return true;
 }
 
@@ -403,6 +427,8 @@ static const clap_plugin_audio_ports_t sc_audio_ports_ext;
 static const clap_plugin_note_ports_t sc_note_ports_ext;
 static const clap_plugin_latency_t sc_latency_ext;
 static const clap_plugin_tail_t sc_tail_ext;
+static const clap_plugin_gui_t sc_gui_ext;
+static const clap_plugin_webview_t sc_webview_ext;
 
 static const void *sc_get_extension(const clap_plugin_t *plugin, const char *id)
 {
@@ -413,6 +439,8 @@ static const void *sc_get_extension(const clap_plugin_t *plugin, const char *id)
     if (!strcmp(id, "clap.note-ports")) return &sc_note_ports_ext;
     if (!strcmp(id, "clap.latency")) return &sc_latency_ext;
     if (!strcmp(id, "clap.tail")) return &sc_tail_ext;
+    if (!strcmp(id, CLAP_EXT_GUI)) return &sc_gui_ext;
+    if (!strcmp(id, CLAP_EXT_WEBVIEW)) return &sc_webview_ext;
     return NULL;
 }
 
@@ -439,14 +467,20 @@ static bool sc_params_get_info(const clap_plugin_t *plugin, uint32_t index, clap
     return true;
 }
 
+/* The CLAP plain value of a parameter in the current patch. */
+static double get_plain(sc_plugin_t *s, const pdef_t *d)
+{
+    if (d->kind == K_TUNE) return (double)s->tune_st;
+    int32_t f = (d->kind == K_I8) ? get_field8(&s->synth.patch, d->off) : get_field32(&s->synth.patch, d->off);
+    return to_plain(d->kind, f);
+}
+
 static bool sc_params_get_value(const clap_plugin_t *plugin, clap_id id, double *out)
 {
     sc_plugin_t *s = plugin->plugin_data;
     const pdef_t *d = find_param(id);
     if (!d || !out) return false;
-    if (d->kind == K_TUNE) { *out = (double)s->tune_st; return true; }
-    int32_t f = (d->kind == K_I8) ? get_field8(&s->synth.patch, d->off) : get_field32(&s->synth.patch, d->off);
-    *out = to_plain(d->kind, f);
+    *out = get_plain(s, d);
     return true;
 }
 
@@ -607,6 +641,242 @@ static uint32_t sc_tail_get(const clap_plugin_t *plugin)
 }
 
 static const clap_plugin_tail_t sc_tail_ext = { sc_tail_get };
+
+/* ------------------------------------------------------------------ gui + webview ext */
+
+/* The bundle's editor page, served by the host from the bundle directory. */
+#define WEBVIEW_URI "ui/index.html"
+#define GUI_WIDTH 760
+#define GUI_HEIGHT 560
+
+static bool sc_gui_is_api_supported(const clap_plugin_t *plugin, const char *api, bool is_floating)
+{
+    (void)plugin;
+    return api && !strcmp(api, CLAP_WINDOW_API_WEBVIEW) && !is_floating;
+}
+
+static bool sc_gui_get_preferred_api(const clap_plugin_t *plugin, const char **api, bool *is_floating)
+{
+    (void)plugin;
+    if (!api || !is_floating) return false;
+    *api = CLAP_WINDOW_API_WEBVIEW;
+    *is_floating = false;
+    return true;
+}
+
+static bool sc_gui_create(const clap_plugin_t *plugin, const char *api, bool is_floating)
+{
+    sc_plugin_t *s = plugin->plugin_data;
+    if (!api || strcmp(api, CLAP_WINDOW_API_WEBVIEW) || is_floating) return false;
+    s->gui_created = true;
+    return true;
+}
+
+static void sc_gui_destroy(const clap_plugin_t *plugin)
+{
+    sc_plugin_t *s = plugin->plugin_data;
+    s->gui_created = false;
+    s->gui_open = false;
+}
+
+static bool sc_gui_set_scale(const clap_plugin_t *plugin, double scale)
+{
+    (void)plugin; (void)scale;
+    return false; /* webview uses logical pixels */
+}
+
+static bool sc_gui_get_size(const clap_plugin_t *plugin, uint32_t *width, uint32_t *height)
+{
+    sc_plugin_t *s = plugin->plugin_data;
+    if (!s->gui_created || !width || !height) return false;
+    *width = GUI_WIDTH;
+    *height = GUI_HEIGHT;
+    return true;
+}
+
+static bool sc_gui_can_resize(const clap_plugin_t *plugin) { (void)plugin; return false; }
+
+static bool sc_gui_get_resize_hints(const clap_plugin_t *plugin, clap_gui_resize_hints_t *hints)
+{
+    (void)plugin; (void)hints;
+    return false;
+}
+
+static bool sc_gui_adjust_size(const clap_plugin_t *plugin, uint32_t *width, uint32_t *height)
+{
+    (void)plugin; (void)width; (void)height;
+    return false;
+}
+
+static bool sc_gui_set_size(const clap_plugin_t *plugin, uint32_t width, uint32_t height)
+{
+    (void)plugin; (void)width; (void)height;
+    return false;
+}
+
+static bool sc_gui_set_parent(const clap_plugin_t *plugin, const clap_window_t *window)
+{
+    (void)plugin;
+    return window && window->api && !strcmp(window->api, CLAP_WINDOW_API_WEBVIEW);
+}
+
+static bool sc_gui_set_transient(const clap_plugin_t *plugin, const clap_window_t *window)
+{
+    (void)plugin; (void)window;
+    return false;
+}
+
+static void sc_gui_suggest_title(const clap_plugin_t *plugin, const char *title)
+{
+    (void)plugin; (void)title;
+}
+
+static bool sc_gui_show(const clap_plugin_t *plugin)
+{
+    sc_plugin_t *s = plugin->plugin_data;
+    if (!s->gui_created) return false;
+    s->gui_open = true;
+    return true;
+}
+
+static bool sc_gui_hide(const clap_plugin_t *plugin)
+{
+    sc_plugin_t *s = plugin->plugin_data;
+    s->gui_open = false;
+    return true;
+}
+
+static const clap_plugin_gui_t sc_gui_ext = {
+    sc_gui_is_api_supported, sc_gui_get_preferred_api, sc_gui_create, sc_gui_destroy,
+    sc_gui_set_scale, sc_gui_get_size, sc_gui_can_resize, sc_gui_get_resize_hints,
+    sc_gui_adjust_size, sc_gui_set_size, sc_gui_set_parent, sc_gui_set_transient,
+    sc_gui_suggest_title, sc_gui_show, sc_gui_hide,
+};
+
+/* --- webview frames (little endian: u8 type, u8 flags, u16 reserved, payload; wasm is LE) --- */
+
+enum { F_HELLO = 1, F_SNAPSHOT = 2, F_PARAM = 3, F_GESTURE = 4, F_STATE = 5, F_STREAM = 6, F_RESIZE = 7, F_MIDI = 8, F_PARAM_INFO = 64 };
+
+static uint8_t *fw_hdr(uint8_t *p, uint8_t type) { *p++ = type; *p++ = 0; *p++ = 0; *p++ = 0; return p; }
+static uint8_t *fw_u16(uint8_t *p, uint16_t v) { memcpy(p, &v, 2); return p + 2; }
+static uint8_t *fw_u32(uint8_t *p, uint32_t v) { memcpy(p, &v, 4); return p + 4; }
+static uint8_t *fw_f64(uint8_t *p, double v) { memcpy(p, &v, 8); return p + 8; }
+static uint8_t *fw_str(uint8_t *p, const char *s) /* u16 length + bytes, no NUL */
+{
+    size_t n = strlen(s);
+    if (n > 0xffff) n = 0xffff;
+    p = fw_u16(p, (uint16_t)n);
+    memcpy(p, s, n);
+    return p + n;
+}
+
+static bool webview_send(sc_plugin_t *s, uint32_t total_len)
+{
+    if (!s->gui_open || !s->host_webview || !s->host_webview->send) return false;
+    return s->host_webview->send(s->host, s->frame, total_len);
+}
+
+static double param_norm(const pdef_t *d, double plain)
+{
+    double n = (plain - d->min) / (d->max - d->min);
+    if (n < 0) n = 0;
+    if (n > 1) n = 1;
+    return n;
+}
+
+/* Port-own frame 64: everything the page needs to build its controls. */
+static uint32_t build_param_info(sc_plugin_t *s)
+{
+    uint8_t *p = fw_hdr(s->frame, F_PARAM_INFO);
+    p = fw_u32(p, (uint32_t)N_PARAMS);
+    for (size_t i = 0; i < N_PARAMS; i++) {
+        const pdef_t *d = &PARAMS[i];
+        p = fw_u32(p, d->id);
+        p = fw_u32(p, d->flags);
+        p = fw_f64(p, d->min);
+        p = fw_f64(p, d->max);
+        p = fw_f64(p, d->def);
+        p = fw_str(p, d->name);
+        p = fw_str(p, d->module);
+        p = fw_str(p, d->unit);
+        uint16_t nl = 0;
+        if (d->labels) while (d->labels[nl]) nl++;
+        p = fw_u16(p, nl);
+        for (uint16_t j = 0; j < nl; j++) p = fw_str(p, d->labels[j]);
+    }
+    return (uint32_t)(p - s->frame);
+}
+
+/* Snapshot frame: all parameters, normalised 0..1, no state blob (the page does not edit state). */
+static uint32_t build_snapshot(sc_plugin_t *s)
+{
+    uint8_t *p = fw_hdr(s->frame, F_SNAPSHOT);
+    p = fw_u32(p, (uint32_t)N_PARAMS);
+    for (size_t i = 0; i < N_PARAMS; i++) {
+        const pdef_t *d = &PARAMS[i];
+        p = fw_u32(p, d->id);
+        p = fw_f64(p, param_norm(d, get_plain(s, d)));
+    }
+    p = fw_u32(p, 0); /* stateSize */
+    return (uint32_t)(p - s->frame);
+}
+
+static bool sc_webview_receive(const clap_plugin_t *plugin, const void *buffer, uint32_t size)
+{
+    sc_plugin_t *s = plugin->plugin_data;
+    if (!buffer || size < 4) return false;
+    const uint8_t *p = (const uint8_t *)buffer + 4;
+    const uint8_t *end = (const uint8_t *)buffer + size;
+    switch (((const uint8_t *)buffer)[0]) {
+    case F_HELLO:
+        if (end - p < 4) return false;
+        if (!webview_send(s, build_param_info(s))) return false;
+        return webview_send(s, build_snapshot(s));
+    case F_PARAM: { /* u32 id, f64 normalised value */
+        if (end - p < 12) return false;
+        clap_id id;
+        double norm;
+        memcpy(&id, p, 4);
+        memcpy(&norm, p + 4, 8);
+        const pdef_t *d = find_param(id);
+        if (!d) return true;
+        set_param(s, id, d->min + norm * (d->max - d->min));
+        return true;
+    }
+    case F_GESTURE: /* u32 id, u8 begin: automation bookkeeping is the host's business */
+        return true;
+    case F_MIDI: { /* 1..3 raw MIDI bytes, played like a CLAP_EVENT_MIDI */
+        uint32_t n = (uint32_t)(end - p);
+        if (n < 1 || n > 3) return true;
+        handle_midi(s, p);
+        return true;
+    }
+    default:
+        return true;
+    }
+}
+
+static int32_t sc_webview_get_uri(const clap_plugin_t *plugin, char *uri, uint32_t capacity)
+{
+    (void)plugin;
+    const uint32_t len = (uint32_t)sizeof(WEBVIEW_URI); /* includes the NUL */
+    if (uri && capacity > 0) {
+        uint32_t n = len < capacity ? len : capacity;
+        memcpy(uri, WEBVIEW_URI, n - 1);
+        uri[n - 1] = 0;
+    }
+    return (int32_t)len;
+}
+
+static bool sc_webview_get_resource(const clap_plugin_t *plugin, const char *path, char *mime, uint32_t mime_capacity, const clap_ostream_t *data_stream)
+{
+    (void)plugin; (void)path; (void)mime; (void)mime_capacity; (void)data_stream;
+    return false; /* the host serves the bundle's files itself */
+}
+
+static const clap_plugin_webview_t sc_webview_ext = {
+    sc_webview_get_uri, sc_webview_get_resource, sc_webview_receive,
+};
 
 /* ------------------------------------------------------------------ factory / entry */
 
