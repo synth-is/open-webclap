@@ -6,7 +6,7 @@
 
     Frames are little endian: u8 type, u8 flags, u16 reserved, payload.
       UI -> DSP  hello(1, u32 version)  param(3, u32 id, f64 norm)  gesture(4, u32 id, u8 begin)
-                 midi(8, 1..3 raw MIDI bytes)
+                 (the wrapper also accepts midi(8, 1..3 raw MIDI bytes), which hosts may send)
       DSP -> UI  paramInfo(64: u32 count, per param u32 id, u32 flags, f64 min/max/def,
                  str name, str module, str unit, u16 nLabels, str labels...)
                  presets(65: u32 count, str name per factory patch)
@@ -33,20 +33,9 @@
     #presetbar { display: flex; align-items: center; gap: 6px; margin: 4px 0 0; }
     #presetbar label { color: #9aa0ab; font-size: 11px; }
     #presetbar select {
-        flex: 0 1 320px; background: #22252c; color: #d7dae0;
+        flex: 0 1 380px; background: #22252c; color: #d7dae0;
         border: 1px solid #343945; border-radius: 3px; padding: 2px 4px; font-size: 11px;
     }
-    #keys { display: flex; margin: 10px 0 12px; padding: 0 2px; }
-    #keys .w {
-        width: 30px; height: 84px; background: #e8e9ec; border: 1px solid #9a9da5;
-        border-radius: 0 0 3px 3px; display: inline-block;
-    }
-    #keys .b {
-        width: 18px; height: 50px; background: #101216; border: 1px solid #000;
-        border-radius: 0 0 3px 3px; display: inline-block; margin: 0 -10px;
-        position: relative; z-index: 2;
-    }
-    #keys .on { background: #4f8fdd !important; }
     h2 {
         font-size: 11px; text-transform: uppercase; letter-spacing: .08em;
         color: #9aa0ab; border-bottom: 1px solid #2a2e36; margin: 14px 0 6px; padding-bottom: 3px;
@@ -66,7 +55,6 @@
 <body>
 <h1>Scintilla FM-1 <small>Elka Synthex emulation · WebCLAP webview UI</small></h1>
 <div id="presetbar"><label for="presets">Factory preset</label><select id="presets"></select></div>
-<div id="keys"></div>
 <div id="groups"></div>
 <div id="status">connecting…</div>
 <script>
@@ -114,10 +102,6 @@ function sendGesture(id, begin) {
     });
 }
 
-function sendMidi(bytes) {
-    frame(F_MIDI, () => Uint8Array.from(bytes));
-}
-
 function sendPreset(index) {
     frame(F_PRESETS, () => {
         const b = new Uint8Array(4);
@@ -138,7 +122,7 @@ function onFrame(buf) {
     const v = new DataView(buf);
     const type = v.getUint8(0);
     if (type === F_PARAM_INFO) parseParamInfo(v);
-    else if (type === F_PRESETS) parsePresets(v, buf);
+    else if (type === F_PRESETS) parsePresets(v);
     else if (type === F_SNAPSHOT) parseSnapshot(v);
     else if (type === F_PARAM) {
         const id = v.getUint32(4, true), norm = v.getFloat64(8, true);
@@ -173,15 +157,17 @@ function parseParamInfo(v) {
     document.getElementById("status").textContent = `${count} parameters · hello answered`;
 }
 
-function parsePresets(v, buf) {
+function parsePresets(v) {
     let pos = 4;
     const count = v.getUint32(pos, true); pos += 4;
     const sel = document.getElementById("presets");
     sel.textContent = "";
     for (let i = 0; i < count; i++) {
-        let s; [s, pos] = readStr(v, buf, pos);
+        let s; [s, pos] = readStr(v, pos);
         const op = document.createElement("option");
-        op.textContent = `${i}: ${s}`;
+        op.textContent = s;      // name only — the slot number is the option's value
+        op.value = i;
+        op.title = `#${i}`;
         sel.appendChild(op);
     }
     sel.onchange = () => sendPreset(sel.selectedIndex);
@@ -290,27 +276,8 @@ function buildRow(p) {
     return row;
 }
 
-// ------------------------------------------------------------------ keyboard (C4..B5)
-
-const keysEl = document.getElementById("keys");
-const NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
-for (let n = 60; n <= 83; n++) {
-    const k = document.createElement("div");
-    const black = NOTE_NAMES[n % 12].includes("#");
-    k.className = black ? "b" : "w";
-    k.title = `${NOTE_NAMES[n % 12]}${Math.floor(n / 12) - 1} (${n})`;
-    k.addEventListener("pointerdown", e => {
-        e.preventDefault();
-        k.classList.add("on");
-        sendMidi([0x90, n, 100]);
-    });
-    const off = () => { k.classList.remove("on"); sendMidi([0x80, n, 0]); };
-    k.addEventListener("pointerup", off);
-    k.addEventListener("pointerleave", () => { if (k.classList.contains("on")) off(); });
-    keysEl.appendChild(k);
-}
-
 // ------------------------------------------------------------------ go
+// (No keyboard here: the host page already has one and sends note events / midi frames.)
 
 window.addEventListener("message", e => { if (e.data instanceof ArrayBuffer) onFrame(e.data); });
 hello();
