@@ -1,0 +1,38 @@
+# QDelay for WebCLAP
+
+QDelay by Tilr, a multi-zone delay effect with diffusion, EQ and saturation, ported to WebCLAP. This is not an official release.
+
+- QDelay: https://github.com/tiagolr/qdelay (commit 3130de7bbbc676b1c69b4dcfc8baa63851b57035, version 1.2.3)
+- This port, and the complete source of this bundle: @SOURCE_URL@
+  Build it with `scripts/build-qdelay.sh`, which fetches every dependency below at the commit named here.
+
+## License
+
+The bundle as a whole is licensed under the **GNU Affero General Public License, version 3** (`LICENSE`).
+
+QDelay is GPL-3.0 (`licenses/GPL-3.0.txt`). Both modules contain the JUCE framework, used under the AGPL-3.0, so `module.wasm` and `ui/ui.wasm` are AGPL-3.0 as well; QDelay's own sources remain GPL-3.0. GPL-3.0 section 13 permits the combination. The bundle keeps a source link to the upstream repository above.
+
+This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the licenses for details.
+
+## Components
+
+| Component | In | Copyright | License |
+|---|---|---|---|
+| [QDelay](https://github.com/tiagolr/qdelay), incl. its editor and DSP | both | 2025 Tilr | GPL-3.0 (`licenses/GPL-3.0.txt`) |
+| WebCLAP kit ([open-webclap](https://github.com/andremichelle/open-webclap) `modules/juce_webclap`) | both | André Michelle | MIT |
+| WebCLAP port ([open-webclap](https://github.com/andremichelle/open-webclap) `ports/qdelay`) | both | André Michelle | AGPL-3.0 |
+| [JUCE](https://juce.com) | both | Raw Material Software Limited | AGPL-3.0 |
+| [CLAP](https://github.com/free-audio/clap) | module | 2021 Alexandre Bique | MIT |
+| Ubuntu Medium font (embedded in the editor) | ui | 2011 Canonical Ltd. | Ubuntu Font Licence 1.0 (`licenses/UFL-1.0-Ubuntu.txt`) |
+
+@JUCE_BUNDLED@
+
+## License texts
+
+### GNU General Public License, version 3
+
+Applies to QDelay's own sources (`src/`). The full text is in `licenses/GPL-3.0.txt`.
+
+### Ubuntu Font Licence 1.0
+
+Applies to the embedded Ubuntu Medium font. The full text is in `licenses/UFL-1.0-Ubuntu.txt`.

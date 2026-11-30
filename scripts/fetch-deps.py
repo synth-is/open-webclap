@@ -345,6 +345,16 @@ DEPS += [
     ("scintilla-fm1", "joakimeriksson/scintilla-fm1", "c9465b4fa67d65d6d099ae679d6e8430058bd841", scintilla_fm1_filter),
 ]
 
+# QDelay and its resources, at the pin of qdelay v1.2.3 (3130de7bbbc676b1c69b4dcfc8baa63851b57035). JUCE is the shared one.
+def qdelay_filter(path):
+    return path.startswith("src/") or path == "LICENSE" or path == "README.md" \
+        or (path.startswith("resources/presets/") and path.endswith(".xml")) \
+        or path == "resources/Ubuntu-Medium.ttf"
+
+DEPS += [
+    ("qdelay", "tiagolr/qdelay", "3130de7bbbc676b1c69b4dcfc8baa63851b57035", qdelay_filter),
+]
+
 FONT_PACKAGE ="https://registry.npmjs.org/dejavu-fonts-ttf/-/dejavu-fonts-ttf-2.37.3.tgz"
 FONT_FILES = ["package/ttf/DejaVuSans.ttf", "package/ttf/DejaVuSans-Bold.ttf", "package/LICENSE"]
 
@@ -405,7 +415,7 @@ def fetch_fonts():
 
 # patches/<prefix>-*.patch apply to external/<directory>
 PATCH_TARGETS = [("juce-", "JUCE"), ("six-sines-", "six-sines"), ("ripplerx-", "ripplerx"), ("odin2-", "odin2"),
-                 ("surge-", "surge"), ("coopiano-", "coopiano"), ("open-spatial-delay-", "open-spatial-delay"), ("libmysofa-", "libmysofa"), ("droplets-", "droplets"), ("tapelectric-", "tapelectric"), ("oxygen-", "oxygen"), ("obxf-", "OB-Xf"), ("helm-", "helm"), ("signalsmith-basics-", "signalsmith-basics"), ("stmlib-", "eurorack/stmlib"), ("oxo-synth2-", "oxo-synth2"), ("spectral-shift-", "spectralshift"), ("scintilla-fm1-", "scintilla-fm1")]
+                 ("surge-", "surge"), ("coopiano-", "coopiano"), ("open-spatial-delay-", "open-spatial-delay"), ("libmysofa-", "libmysofa"), ("droplets-", "droplets"), ("tapelectric-", "tapelectric"), ("oxygen-", "oxygen"), ("obxf-", "OB-Xf"), ("helm-", "helm"), ("signalsmith-basics-", "signalsmith-basics"), ("stmlib-", "eurorack/stmlib"), ("oxo-synth2-", "oxo-synth2"), ("spectral-shift-", "spectralshift"), ("scintilla-fm1-", "scintilla-fm1"), ("qdelay-", "qdelay")]
 
 
 def apply_patches():
