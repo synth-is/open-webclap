@@ -1,0 +1,74 @@
+# Fire: no update check in the browser (FIRE_HEADLESS / __EMSCRIPTEN__).
+#
+# VersionInfo fetches release notes from api.github.com via juce::WebInputStream, which is not
+# implemented for WebAssembly — linking ui.wasm fails with undefined symbols. Under __EMSCRIPTEN__ the
+# network paths are stubbed to return nullptr (no update check in the browser); desktop builds are unchanged.
+
+--- a/Source/Utility/VersionInfo.cpp
++++ b/Source/Utility/VersionInfo.cpp
+@@ -61,6 +61,7 @@
+       assets (std::move (assetsIn))
+ {}
+ 
++#if !defined(__EMSCRIPTEN__)
+ std::unique_ptr<VersionInfo> VersionInfo::fetchFromUpdateServer (const juce::String& versionString)
+ {
+     return fetch ("tags/" + versionString);
+@@ -70,7 +71,12 @@
+ {
+     return fetch ("latest");
+ }
++#else
++std::unique_ptr<VersionInfo> VersionInfo::fetchFromUpdateServer (const juce::String&) { return nullptr; }
++std::unique_ptr<VersionInfo> VersionInfo::fetchLatestFromUpdateServer() { return nullptr; }
++#endif
+ 
++#if !defined(__EMSCRIPTEN__)
+ std::unique_ptr<juce::InputStream> VersionInfo::createInputStreamForAsset (const Asset& asset, int& statusCode)
+ {
+     juce::URL downloadUrl (asset.url);
+@@ -82,6 +88,13 @@
+                                                  .withStatusCode (&statusCode)
+                                                  .withNumRedirectsToFollow (1)));
+ }
++#else
++std::unique_ptr<juce::InputStream> VersionInfo::createInputStreamForAsset (const Asset&, int& statusCode)
++{
++    statusCode = 0;
++    return nullptr;
++}
++#endif
+ 
+ bool VersionInfo::isNewerVersionThanCurrent() const
+ {
+@@ -101,6 +114,7 @@
+                                 : operation.fetchVersion(endpoint.fromFirstOccurrenceOf("tags/", false, false));
+ }
+ 
++#if !defined(__EMSCRIPTEN__)
+ std::unique_ptr<VersionInfo> VersionInfo::FetchOperation::fetchLatest()
+ {
+     return fetchEndpoint("latest");
+@@ -131,7 +145,14 @@
+     if (stream != nullptr)
+         stream->cancel();
+ }
++#else
++std::unique_ptr<VersionInfo> VersionInfo::FetchOperation::fetchLatest() { return nullptr; }
++std::unique_ptr<VersionInfo> VersionInfo::FetchOperation::fetchVersion(const juce::String&) { return nullptr; }
++void VersionInfo::FetchOperation::reset() {}
++void VersionInfo::FetchOperation::cancel() {}
++#endif
+ 
++#if !defined(__EMSCRIPTEN__)
+ std::unique_ptr<VersionInfo> VersionInfo::FetchOperation::fetchEndpoint(const juce::String& endpoint)
+ {
+     if (cancelled.load(std::memory_order_acquire))
+@@ -196,6 +217,7 @@
+                                                  static_cast<int>(response.getDataSize()));
+     return VersionInfo::parseReleaseResponse(content);
+ }
++#endif
+ 
+ std::unique_ptr<VersionInfo> VersionInfo::parseReleaseResponse(const juce::String& content)
+ {

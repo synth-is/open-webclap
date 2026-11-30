@@ -201,6 +201,19 @@ DEPS += [
     ("linear", "Signalsmith-Audio/linear", "54faa9e9b2df4af625ce11823bbe641d89febb07", linear_filter),
 ]
 
+# Fire at v2.1.0 (c9db0466521158ee033e150399bc5c99217a9ff1): the processor and editor sources plus the four PNGs
+# embedded via BinaryData (vintage_walnut, analog_tube_off/on, analog_tape_reel). The images in assets/images are
+# drawn as paths, not loaded; melatonin_inspector / clap-juce-extensions / cmake submodules are not needed by the
+# WebCLAP build (the kit builds module.wasm itself). JUCE is the shared external/JUCE.
+def fire_filter(path):
+    return path == "LICENSE.md" or path.startswith("Source/") or path in (
+        "assets/vintage_walnut.png", "assets/analog_tube_off.png", "assets/analog_tube_on.png",
+        "assets/analog_tape_reel.png")
+
+DEPS += [
+    ("fire", "jerryuhoo/fire", "c9db0466521158ee033e150399bc5c99217a9ff1", fire_filter),
+]
+
 FONT_PACKAGE ="https://registry.npmjs.org/dejavu-fonts-ttf/-/dejavu-fonts-ttf-2.37.3.tgz"
 FONT_FILES = ["package/ttf/DejaVuSans.ttf", "package/ttf/DejaVuSans-Bold.ttf", "package/LICENSE"]
 
@@ -257,7 +270,7 @@ def fetch_fonts():
 
 # patches/<prefix>-*.patch apply to external/<directory>
 PATCH_TARGETS = [("juce-", "JUCE"), ("six-sines-", "six-sines"), ("ripplerx-", "ripplerx"), ("odin2-", "odin2"),
-                 ("surge-", "surge"), ("spectral-shift-", "spectralshift")]
+                 ("surge-", "surge"), ("spectral-shift-", "spectralshift"), ("fire-", "fire")]
 
 
 def apply_patches():

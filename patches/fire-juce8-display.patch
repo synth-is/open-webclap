@@ -1,0 +1,13 @@
+Fire: JUCE 8 renamed Display::userBounds to userArea (the kit pins JUCE v8; Fire v2.1.0 was written against an older JUCE).
+
+--- a/Source/Panels/ControlPanel/ModulationMatrixPanel.cpp
++++ b/Source/Panels/ControlPanel/ModulationMatrixPanel.cpp
+@@ -704,7 +704,7 @@
+         auto picker=std::make_unique<ModulationTargetPicker>(getTargetChoices(),getSelectedId(),fire::ui::skinFor(*this),std::move(finish),std::move(reveal));
+         auto* content=picker.get();
+         if(auto* display=juce::Desktop::getInstance().getDisplays().getDisplayForRect(getScreenBounds()))
+-            picker->setSize(juce::jmin(460,display->userBounds.getLargestIntegerWithin().getWidth()-40),juce::jmin(420,display->userBounds.getLargestIntegerWithin().getHeight()-70));
++            picker->setSize(juce::jmin(460,display->userArea.getLargestIntegerWithin().getWidth()-40),juce::jmin(420,display->userArea.getLargestIntegerWithin().getHeight()-70));
+         auto& callout=juce::CallOutBox::launchAsynchronously(std::move(picker),getScreenBounds(),nullptr);
+         targetCallout=&callout; content->styleCallout(callout);
+         callout.setDismissalMouseClicksAreAlwaysConsumed(true);
