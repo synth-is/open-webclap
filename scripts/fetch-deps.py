@@ -4,6 +4,10 @@
 Files are fetched one by one (GitHub tree API + raw.githubusercontent.com) instead of git clones or tarballs:
 it only downloads what the build needs and survives flaky connections, since every file is retried on its own.
 
+Listing a commit's files: with GITHUB_TOKEN (or GH_TOKEN) set, the GitHub tree API is called with it (5,000 calls
+an hour instead of 60 per IP). Without a token, or when the API call fails, the listing comes from a shallow
+blobless git fetch of the pinned commit instead, which is not subject to the API rate limit.
+
 Usage: scripts/fetch-deps.py [--force]
 """
 
@@ -13,6 +17,7 @@ import os
 import subprocess
 import sys
 import tarfile
+import tempfile
 import time
 import urllib.parse
 import urllib.request
@@ -393,16 +398,63 @@ FONT_PACKAGE ="https://registry.npmjs.org/dejavu-fonts-ttf/-/dejavu-fonts-ttf-2.
 FONT_FILES = ["package/ttf/DejaVuSans.ttf", "package/ttf/DejaVuSans-Bold.ttf", "package/LICENSE"]
 
 
-def curl(url, out=None, retries=8):
+def curl(url, out=None, retries=8, header=None):
     for attempt in range(retries):
         args = ["curl", "-sSfL", "--max-time", "300", url]
         if out:
             args += ["-o", out]
-        result = subprocess.run(args, capture_output=True)
+        # Reason: the header (a token) goes in on stdin, so it never shows in the process list.
+        if header:
+            args += ["-H", "@-"]
+        result = subprocess.run(args, capture_output=True, input=(header + "\n").encode() if header else None)
         if result.returncode == 0:
             return result.stdout
         time.sleep(1 + attempt)
     raise RuntimeError(f"download failed: {url}")
+
+
+def list_files_api(repo, commit, token):
+    """The file paths at a commit from the GitHub tree API, or None when the call fails or is truncated."""
+    try:
+        tree = json.loads(curl(f"https://api.github.com/repos/{repo}/git/trees/{commit}?recursive=1",
+                               retries=3, header=f"Authorization: Bearer {token}"))
+    except RuntimeError:
+        return None
+    if tree.get("truncated"):
+        return None
+    return [e["path"] for e in tree["tree"] if e["type"] == "blob"]
+
+
+def list_files_git(repo, commit, retries=4):
+    """The file paths at a commit from a shallow blobless fetch: only commit and tree objects come down."""
+    for attempt in range(retries):
+        with tempfile.TemporaryDirectory() as tmp:
+            git = ["git", "-C", tmp]
+            subprocess.run(git + ["init", "-q"], check=True)
+            fetch = subprocess.run(git + ["fetch", "-q", "--depth", "1", "--filter=blob:none",
+                                          f"https://github.com/{repo}.git", commit], capture_output=True)
+            if fetch.returncode == 0:
+                listing = subprocess.run(git + ["ls-tree", "-r", "-z", "--full-tree", "FETCH_HEAD"],
+                                         capture_output=True, check=True).stdout.decode()
+                files = []
+                for entry in filter(None, listing.split("\0")):
+                    meta, path = entry.split("\t", 1)
+                    # Reason: "commit" entries are submodules, which the tree API's blob filter skips too.
+                    if meta.split()[1] == "blob":
+                        files.append(path)
+                return files
+        time.sleep(1 + attempt)
+    raise RuntimeError(f"git listing failed: {repo}@{commit}: {fetch.stderr.decode().strip()}")
+
+
+def list_files(repo, commit):
+    """The file paths at a commit: the tree API with a token when there is one, else (or on failure) git."""
+    token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
+    if token:
+        files = list_files_api(repo, commit, token)
+        if files is not None:
+            return files
+    return list_files_git(repo, commit)
 
 
 def fetch_repo(directory, repo, commit, keep, force):
@@ -411,10 +463,7 @@ def fetch_repo(directory, repo, commit, keep, force):
     if not force and os.path.exists(stamp) and open(stamp).read().strip() == commit:
         print(f"{directory}: up to date")
         return
-    tree = json.loads(curl(f"https://api.github.com/repos/{repo}/git/trees/{commit}?recursive=1"))
-    if tree.get("truncated"):
-        raise RuntimeError(f"{repo}: tree listing truncated")
-    files = [e["path"] for e in tree["tree"] if e["type"] == "blob" and keep(e["path"])]
+    files = [path for path in list_files(repo, commit) if keep(path)]
 
     def get(path):
         out = os.path.join(dest, path)
