@@ -1,0 +1,32 @@
+# Wolf Shaper for WebCLAP
+
+Wolf Shaper by Patrick Desaulniers (Wolf Plugins), a waveshaper effect with a draggable graph of points, ported to
+WebCLAP. This is not an official release. This build has no editor page: the bundle is the DSP only
+(`module.wasm`), the CLAP plugin DPF builds natively, compiled to wasm.
+
+- Wolf Shaper: https://github.com/wolf-plugins/wolf-shaper (commit 4d7b6a1805d774fad553323bc9325c508428ac9e, version 1.0.2)
+- This port, and the complete source of this bundle: @SOURCE_URL@
+  Build it with `scripts/build-wolf-shaper.sh`, which fetches every dependency below at the commit named here.
+
+## License
+
+The bundle as a whole is licensed under the **GNU General Public License, version 3** (`LICENSE`).
+
+Wolf Shaper is GPL-3.0 (`licenses/GPL-3.0-wolf-shaper.txt`). DPF and DSPFilters are MIT and keep their own copyright
+notices in `licenses/`; they remain MIT as separate works. This bundle does not contain JUCE.
+
+This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied
+warranty of MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+## Components
+
+| Component | In | Copyright | License |
+|---|---|---|---|
+| [Wolf Shaper](https://github.com/wolf-plugins/wolf-shaper), DSP | module | 2021 Patrick Desaulniers | GPL-3.0 (`licenses/GPL-3.0-wolf-shaper.txt`) |
+| [DPF](https://github.com/DISTRHO/DPF) (commit d8c26737120cc36aacfb61c7c6b667eb6814e392, the submodule pin of v1.0.2) | module | 2012-2023 Filipe Coelho | MIT (`licenses/MIT-DPF.txt`) |
+| [DSPFilters](https://github.com/vinniefalco/DSPFilters) (vendored in wolf-shaper's libs/) | module | 2009 Vinnie Falco | MIT (`licenses/MIT-DSPFilters.txt`) |
+| [CLAP](https://github.com/free-audio/clap) headers, bundled in DPF's distrho/src/clap | module | 2021 Alexandre Bique | MIT |
+| WebCLAP kit ([open-webclap](https://github.com/andremichelle/open-webclap) `modules/juce_webclap`, standalone shim only) | module | André Michelle | MIT |
+| WebCLAP port ([open-webclap](https://github.com/andremichelle/open-webclap) `ports/wolf-shaper`) | module | André Michelle | GPL-3.0 |

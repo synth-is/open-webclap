@@ -355,6 +355,27 @@ DEPS += [
     ("qdelay", "tiagolr/qdelay", "3130de7bbbc676b1c69b4dcfc8baa63851b57035", qdelay_filter),
 ]
 
+# Wolf Shaper (DPF, not JUCE) and its DPF submodule, at the pins of v1.0.2 (4d7b6a1): the DSP only — no Widgets/,
+# no UI resources, no docs; DPF without dgl (the UI toolkit), examples, tests or utils. DPF's CLAP glue compiles the
+# UI out when HAVE_DGL is undefined (distrho/src/DistrhoPluginCLAP.cpp:32), so no headless patch is needed.
+def wolf_shaper_filter(path):
+    return (path.startswith(("src/Structures/", "src/Utils/", "libs/DSPFilters/"))
+            or path in ("LICENSE", "src/Config.hpp", "src/DistrhoPluginInfo.h", "src/WolfShaperPlugin.cpp",
+                        "src/WolfShaperParameters.hpp"))
+
+
+def dpf_filter(path):
+    # distrho/ (the framework + bundled CLAP headers) plus dgl's top-level headers only: wolf-shaper's Mathf.hpp
+    # uses DGL_NAMESPACE::Point/Circle templates from dgl/Geometry.hpp. dgl/src (nanovg, pugl) is UI-only.
+    return (path.startswith("distrho/") or (path.startswith("dgl/") and "/" not in path[4:])
+            or path in ("LICENSE", "LICENSING.md"))
+
+
+DEPS += [
+    ("wolf-shaper", "wolf-plugins/wolf-shaper", "4d7b6a1805d774fad553323bc9325c508428ac9e", wolf_shaper_filter),
+    ("wolf-shaper/dpf", "DISTRHO/DPF", "d8c26737120cc36aacfb61c7c6b667eb6814e392", dpf_filter),
+]
+
 FONT_PACKAGE ="https://registry.npmjs.org/dejavu-fonts-ttf/-/dejavu-fonts-ttf-2.37.3.tgz"
 FONT_FILES = ["package/ttf/DejaVuSans.ttf", "package/ttf/DejaVuSans-Bold.ttf", "package/LICENSE"]
 
@@ -415,7 +436,7 @@ def fetch_fonts():
 
 # patches/<prefix>-*.patch apply to external/<directory>
 PATCH_TARGETS = [("juce-", "JUCE"), ("six-sines-", "six-sines"), ("ripplerx-", "ripplerx"), ("odin2-", "odin2"),
-                 ("surge-", "surge"), ("coopiano-", "coopiano"), ("open-spatial-delay-", "open-spatial-delay"), ("libmysofa-", "libmysofa"), ("droplets-", "droplets"), ("tapelectric-", "tapelectric"), ("oxygen-", "oxygen"), ("obxf-", "OB-Xf"), ("helm-", "helm"), ("signalsmith-basics-", "signalsmith-basics"), ("stmlib-", "eurorack/stmlib"), ("oxo-synth2-", "oxo-synth2"), ("spectral-shift-", "spectralshift"), ("scintilla-fm1-", "scintilla-fm1"), ("qdelay-", "qdelay")]
+                 ("surge-", "surge"), ("coopiano-", "coopiano"), ("open-spatial-delay-", "open-spatial-delay"), ("libmysofa-", "libmysofa"), ("droplets-", "droplets"), ("tapelectric-", "tapelectric"), ("oxygen-", "oxygen"), ("obxf-", "OB-Xf"), ("helm-", "helm"), ("signalsmith-basics-", "signalsmith-basics"), ("stmlib-", "eurorack/stmlib"), ("oxo-synth2-", "oxo-synth2"), ("spectral-shift-", "spectralshift"), ("scintilla-fm1-", "scintilla-fm1"), ("qdelay-", "qdelay"), ("wolf-shaper-", "wolf-shaper")]
 
 
 def apply_patches():
