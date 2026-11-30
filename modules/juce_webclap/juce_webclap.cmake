@@ -14,6 +14,14 @@
 set(JUCE_MODULES "${KIT_ROOT}/external/JUCE/modules")
 set(JUCE_WEBCLAP_FLAGS -msimd128 -fwasm-exceptions)
 
+# Emscripten >= 4.0.7 can emit the standardised exnref exceptions (try_table) instead of the legacy ones (try). Hosts
+# built on a runtime that only knows exnref (Wasmtime) need this; off by default, which keeps what browsers load
+# today and builds with the tested Emscripten 3.1.51.
+option(WEBCLAP_EXNREF "Build with exnref wasm exceptions (-sWASM_LEGACY_EXCEPTIONS=0, needs Emscripten >= 4.0.7)" OFF)
+if(WEBCLAP_EXNREF)
+    list(APPEND JUCE_WEBCLAP_FLAGS -sWASM_LEGACY_EXCEPTIONS=0)
+endif()
+
 set(JUCE_DEFINITIONS
     JUCE_GLOBAL_MODULE_SETTINGS_INCLUDED=1
     JUCE_STANDALONE_APPLICATION=0

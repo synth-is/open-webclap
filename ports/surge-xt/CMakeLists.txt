@@ -24,6 +24,10 @@ set(BUNDLE "${CMAKE_BINARY_DIR}/web/surge-xt.wclap")
 set(SURGE_VERSION "1.4.0")
 
 # Every target (the libraries below too) is built with the kit's wasm flags (SIMD, wasm exceptions)
+option(WEBCLAP_EXNREF "Build with exnref wasm exceptions (-sWASM_LEGACY_EXCEPTIONS=0, needs Emscripten >= 4.0.7)" OFF)
+if(WEBCLAP_EXNREF)
+    add_compile_options(-sWASM_LEGACY_EXCEPTIONS=0)
+endif()
 add_compile_options(-msimd128 -fwasm-exceptions -fno-math-errno -fno-trapping-math
     $<$<COMPILE_LANGUAGE:CXX>:-fno-char8_t>)
 

@@ -56,7 +56,8 @@ DEPS = [
     ("simde", "simd-everywhere/simde", "71fd833d9666141edcd1d3c109a80e228303d8d7", lambda p: p.startswith("simde/")),
     ("ghc-filesystem", "gulrak/filesystem", "614bbe87b80435d87ab8791564370e0c1d13627d",
      lambda p: p == "include/ghc/filesystem.hpp"),
-    ("clap", "free-audio/clap", "a47f6badb49d948fd009998f28309cdab78979c9", lambda p: p.startswith("include/")),
+    ("clap", "free-audio/clap", "a47f6badb49d948fd009998f28309cdab78979c9",
+     lambda p: p.startswith("include/") or p == "LICENSE"),
     ("MTS-ESP", "oddsound/MTS-ESP", "ce3f30e812744d8319313d80b92781bc3bcf4e18", lambda p: p.startswith("Client/")),
 ]
 
@@ -312,6 +313,41 @@ FONT_PACKAGES = [
       "package/LICENSE_FONT": "Inter-LICENSE"}),
 ]
 
+# Spectral Shift and its deps, at the pins of spectralshift v0.1.1 (2026-01-12): stretch main HEAD then was
+# 2133f41a8f27 (which itself pins linear tag 0.2.6); JUCE is the shared one. The editor loads no resources, so
+# gui.jpg and the example .flac are not fetched. Upstream's CPM route (JUCE origin/master, stretch origin/main)
+# is deliberately not used: this port builds against kit-pinned JUCE plus these explicit pins.
+def spectralshift_filter(path):
+    return path == "LICENSE.txt" or path.startswith("Source/")
+
+
+def stretch_filter(path):
+    return path in ("signalsmith-stretch.h", "LICENSE.txt") or path.startswith("include/")
+
+
+def linear_filter(path):
+    return path == "LICENSE.txt" or path in ("fft.h", "linear.h", "stft.h") or path.startswith("include/")
+
+
+DEPS += [
+    ("spectralshift", "trencrumb/spectralshift", "b6ae5c2b6d2cdac27ff9e8ac5441d961bf031f45", spectralshift_filter),
+    ("signalsmith-stretch", "Signalsmith-Audio/signalsmith-stretch", "2133f41a8f2766d2ade2e665fcf04f9ff7fd74a7", stretch_filter),
+    ("linear", "Signalsmith-Audio/linear", "54faa9e9b2df4af625ce11823bbe641d89febb07", linear_filter),
+]
+
+# Scintilla FM-1 v0.3.2 (c9465b4): self-contained integer-C engine (no submodules); the CLAP wrapper written for
+# the port lives in ports/scintilla-fm1/ and builds against engine/ only.
+def scintilla_fm1_filter(path):
+    return path.startswith("engine/") or path in ("LICENSE", "README.md")
+
+
+DEPS += [
+    ("scintilla-fm1", "joakimeriksson/scintilla-fm1", "c9465b4fa67d65d6d099ae679d6e8430058bd841", scintilla_fm1_filter),
+]
+
+FONT_PACKAGE ="https://registry.npmjs.org/dejavu-fonts-ttf/-/dejavu-fonts-ttf-2.37.3.tgz"
+FONT_FILES = ["package/ttf/DejaVuSans.ttf", "package/ttf/DejaVuSans-Bold.ttf", "package/LICENSE"]
+
 
 def curl(url, out=None, retries=8):
     for attempt in range(retries):
@@ -369,10 +405,7 @@ def fetch_fonts():
 
 # patches/<prefix>-*.patch apply to external/<directory>
 PATCH_TARGETS = [("juce-", "JUCE"), ("six-sines-", "six-sines"), ("ripplerx-", "ripplerx"), ("odin2-", "odin2"),
-                 ("surge-", "surge"), ("coopiano-", "coopiano"), ("open-spatial-delay-", "open-spatial-delay"),
-                 ("libmysofa-", "libmysofa"), ("droplets-", "droplets"), ("tapelectric-", "tapelectric"), ("oxygen-", "oxygen"),
-                 ("obxf-", "OB-Xf"), ("helm-", "helm"), ("signalsmith-basics-", "signalsmith-basics"),
-                 ("stmlib-", "eurorack/stmlib"), ("oxo-synth2-", "oxo-synth2")] + [(d + "-", d) for d, _, _ in ZL]
+                 ("surge-", "surge"), ("coopiano-", "coopiano"), ("open-spatial-delay-", "open-spatial-delay"), ("libmysofa-", "libmysofa"), ("droplets-", "droplets"), ("tapelectric-", "tapelectric"), ("oxygen-", "oxygen"), ("obxf-", "OB-Xf"), ("helm-", "helm"), ("signalsmith-basics-", "signalsmith-basics"), ("stmlib-", "eurorack/stmlib"), ("oxo-synth2-", "oxo-synth2"), ("spectral-shift-", "spectralshift"), ("scintilla-fm1-", "scintilla-fm1")]
 
 
 def apply_patches():

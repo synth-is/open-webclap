@@ -4,7 +4,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-BUILD="$ROOT/build/obxf"
+BUILD="${WEBCLAP_BUILD_DIR:-$ROOT/build/obxf}"
 WEB="$BUILD/web"
 BUNDLE="$WEB/obxf.wclap"
 

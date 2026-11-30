@@ -1,0 +1,22 @@
+# Notices — Scintilla FM-1 WebCLAP port
+
+This bundle is a WebCLAP (CLAP) instrument wrapper around the plain-C engine of Scintilla FM-1. It contains no
+JUCE code; the wrapper (`wrapper.c` in this port) is original code for this port.
+
+## Components
+
+- **Scintilla FM-1 engine** (`engine/` of the upstream source, compiled into `module.wasm`)
+  - Upstream: @UPSTREAM@
+  - Source: @SOURCE_URL@
+  - License: GPL-3.0-only (see `LICENSE` in this bundle)
+- **CLAP headers** (`clap/` include directory, used at build time only)
+  - Upstream: https://github.com/free-audio/clap
+  - License: MIT (see `licenses/clap-MIT.txt`)
+- **CLAP wrapper** (`wrapper.c`, this port)
+  - License: GPL-3.0-only (see `LICENSE` in this bundle)
+
+## Build
+
+Built with Emscripten (emcmake/emcc) from the pinned upstream commit; see `scripts/build-scintilla-fm1.sh` in the
+port repository. The module is a standalone wasm importing only WASI and exporting `clap_entry`, `malloc`,
+`memory` and `__indirect_function_table`.
