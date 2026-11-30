@@ -45,7 +45,7 @@ add_executable(module
     "${WS}/libs/DSPFilters/source/PoleFilter.cpp"
     "${WS}/libs/DSPFilters/source/RBJ.cpp"
     "${WS}/libs/DSPFilters/source/RootFinder.cpp"
-    "${KIT_ROOT}/modules/juce_webclap/juce_webclap_standalone.cpp")
+    "${KIT_ROOT}/modules/webclap/wasi_shim.cpp")
 
 target_include_directories(module PRIVATE
     "${WS}/src"

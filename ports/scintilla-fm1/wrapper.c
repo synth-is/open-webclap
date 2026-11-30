@@ -15,7 +15,7 @@
 
     The module is a standalone wasm (imports only WASI, exports clap_entry/malloc/memory/the function
     table), linked with the same options as the kit's DSP modules (modules/juce_webclap/juce_webclap.cmake);
-    juce_webclap_standalone.cpp supplies the env shims (getentropy via WASI random_get, the read-only
+    modules/webclap/wasi_shim.cpp supplies the env shims (getentropy via WASI random_get, the read-only
     filesystem stubs, emscripten_notify_memory_growth).
 
     One audio input port is exposed even though the instrument ignores it: the rack's wclap processor

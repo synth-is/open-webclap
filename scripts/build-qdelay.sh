@@ -21,7 +21,7 @@ cmake --build "$BUILD" -j "${WEBCLAP_JOBS:-$(sysctl -n hw.ncpu 2>/dev/null || np
 
 # The bundle's page (ui/), the test host at web/
 cp "$ROOT/modules/juce_webclap/js/"*.js "$ROOT/ports/qdelay/ui/"* "$BUNDLE/ui/"
-cp "$ROOT/modules/juce_webclap/test-host/"* "$WEB/"
+cp "$ROOT/test-host/"* "$WEB/"
 echo '["qdelay.wclap"]' > "$WEB/bundles.json"
 
 # License and notices (LICENSE, NOTICES.md, licenses/)

@@ -102,7 +102,7 @@ set_target_properties(ui PROPERTIES
 add_executable(module
     dsp_main.cpp
     "${KIT_ROOT}/modules/juce_webclap/juce_webclap_clap.cpp"
-    "${KIT_ROOT}/modules/juce_webclap/juce_webclap_standalone.cpp"
+    "${KIT_ROOT}/modules/webclap/wasi_shim.cpp"
     ${FIRE_SOURCES}
     "${GENERATED}/BinaryData.cpp")
 

@@ -23,7 +23,7 @@ cmake --build "$BUILD" -j "${WEBCLAP_JOBS:-$(sysctl -n hw.ncpu 2>/dev/null || np
 # The bundle's page (ui/), the test host at web/
 mkdir -p "$BUNDLE/ui"
 cp "$ROOT/ports/wolf-shaper/ui/"* "$BUNDLE/ui/"
-cp "$ROOT/modules/juce_webclap/test-host/"* "$WEB/"
+cp "$ROOT/test-host/"* "$WEB/"
 echo '["wolf-shaper.wclap"]' > "$WEB/bundles.json"
 
 # License and notices (LICENSE, NOTICES.md, licenses/). bundle_license writes the AGPL LICENSE every JUCE bundle

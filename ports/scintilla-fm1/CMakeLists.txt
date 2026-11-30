@@ -34,7 +34,7 @@ add_executable(module
     wrapper.c
     "${ENGINE}/sc_synth.c"
     "${ENGINE}/sc_voice.c"
-    "${KIT_ROOT}/modules/juce_webclap/juce_webclap_standalone.cpp")
+    "${KIT_ROOT}/modules/webclap/wasi_shim.cpp")
 
 target_include_directories(module PRIVATE
     "${CMAKE_CURRENT_LIST_DIR}"
