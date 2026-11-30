@@ -24,6 +24,8 @@ export type PluginEntry = {
 export const bundleFileName = (plugin: PluginEntry): string => `${plugin.id}.wclap.tar.gz`
 
 const port = (name: string) => `https://github.com/andremichelle/open-webclap/tree/main/ports/${name}`
+// ports made in the synth.is fork (synth-is/open-webclap), not upstream
+const synthisPort = (name: string) => `https://github.com/synth-is/open-webclap/tree/main/ports/${name}`
 
 export const Plugins: ReadonlyArray<PluginEntry> = [
     {
@@ -297,5 +299,45 @@ export const Plugins: ReadonlyArray<PluginEntry> = [
         archive: "build/zl-lmatch/zl-lmatch.wclap.tar.gz", build: "scripts/build-zl-lmatch.sh",
         credit: "https://github.com/ZL-Audio/ZLLMatch", source: port("zl-lmatch"), license: "GPL-3.0",
         panel: true
+    },
+    {
+        id: "spectral-shift", name: "Spectral Shift", kind: "audio-fx",
+        description: "Spectral pitch and formant shifter on Signalsmith Stretch: pitch and formant in semitones and cents, formant compensation, tonality limit and tilt",
+        clapId: "com.trencrumb.SpectralShift",
+        archive: "build/spectral-shift/spectral-shift.wclap.tar.gz", build: "scripts/build-spectral-shift.sh",
+        credit: "https://github.com/trencrumb/spectralshift", source: synthisPort("spectral-shift"), license: "MIT",
+        bundled: "/bundled/spectral-shift.wclap.tar.gz"
+    },
+    {
+        id: "qdelay", name: "QDelay", kind: "audio-fx",
+        description: "Stereo delay with feedback, diffusion, ping-pong and Haas width, tone EQ and modulation, by the author of RipplerX",
+        clapId: "com.tilr.qdelay",
+        archive: "build/qdelay/qdelay.wclap.tar.gz", build: "scripts/build-qdelay.sh",
+        credit: "https://github.com/tiagolr/qdelay", source: synthisPort("qdelay"), license: "GPL-3.0",
+        bundled: "/bundled/qdelay.wclap.tar.gz"
+    },
+    {
+        id: "scintilla-fm1", name: "Scintilla FM-1", kind: "instrument",
+        description: "An Elka Synthex emulation, integer C firmware for the M-VAVE FM-1 behind a plain-C CLAP wrapper, with factory presets in its web page",
+        clapId: "com.joakimeriksson.scintilla-fm1",
+        archive: "build/scintilla-fm1/scintilla-fm1.wclap.tar.gz", build: "scripts/build-scintilla-fm1.sh",
+        credit: "https://github.com/joakimeriksson/scintilla-fm1", source: synthisPort("scintilla-fm1"), license: "GPL-3.0-only",
+        bundled: "/bundled/scintilla-fm1.wclap.tar.gz"
+    },
+    {
+        id: "wolf-shaper", name: "Wolf Shaper", kind: "audio-fx",
+        description: "Waveshaper drawn as a curve of points (DPF, DSP only: the curve's controls as parameters, no editor yet)",
+        clapId: "com.github.wolf-plugins.wolf-shaper",
+        archive: "build/wolf-shaper/wolf-shaper.wclap.tar.gz", build: "scripts/build-wolf-shaper.sh",
+        credit: "https://github.com/wolf-plugins/wolf-shaper", source: synthisPort("wolf-shaper"), license: "GPL-3.0",
+        bundled: "/bundled/wolf-shaper.wclap.tar.gz"
+    },
+    {
+        id: "fire", name: "Fire", kind: "audio-fx",
+        description: "Multiband distortion with drive modes, bias and rectifier per band, plus downsample, bit depth and lo-fi master effects",
+        clapId: "com.bluewingsmusic.Fire",
+        archive: "build/fire/fire.wclap.tar.gz", build: "scripts/build-fire.sh",
+        credit: "https://github.com/jerryuhoo/fire", source: synthisPort("fire"), license: "AGPL-3.0",
+        bundled: "/bundled/fire.wclap.tar.gz"
     }
 ]
