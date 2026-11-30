@@ -376,6 +376,19 @@ DEPS += [
     ("wolf-shaper/dpf", "DISTRHO/DPF", "d8c26737120cc36aacfb61c7c6b667eb6814e392", dpf_filter),
 ]
 
+# Fire at v2.1.0 (c9db0466521158ee033e150399bc5c99217a9ff1): the processor and editor sources plus the four PNGs
+# embedded via BinaryData (vintage_walnut, analog_tube_off/on, analog_tape_reel). The images in assets/images are
+# drawn as paths, not loaded; melatonin_inspector / clap-juce-extensions / cmake submodules are not needed by the
+# WebCLAP build (the kit builds module.wasm itself). JUCE is the shared external/JUCE.
+def fire_filter(path):
+    return path == "LICENSE.md" or path.startswith("Source/") or path in (
+        "assets/vintage_walnut.png", "assets/analog_tube_off.png", "assets/analog_tube_on.png",
+        "assets/analog_tape_reel.png")
+
+DEPS += [
+    ("fire", "jerryuhoo/fire", "c9db0466521158ee033e150399bc5c99217a9ff1", fire_filter),
+]
+
 FONT_PACKAGE ="https://registry.npmjs.org/dejavu-fonts-ttf/-/dejavu-fonts-ttf-2.37.3.tgz"
 FONT_FILES = ["package/ttf/DejaVuSans.ttf", "package/ttf/DejaVuSans-Bold.ttf", "package/LICENSE"]
 
@@ -436,7 +449,7 @@ def fetch_fonts():
 
 # patches/<prefix>-*.patch apply to external/<directory>
 PATCH_TARGETS = [("juce-", "JUCE"), ("six-sines-", "six-sines"), ("ripplerx-", "ripplerx"), ("odin2-", "odin2"),
-                 ("surge-", "surge"), ("coopiano-", "coopiano"), ("open-spatial-delay-", "open-spatial-delay"), ("libmysofa-", "libmysofa"), ("droplets-", "droplets"), ("tapelectric-", "tapelectric"), ("oxygen-", "oxygen"), ("obxf-", "OB-Xf"), ("helm-", "helm"), ("signalsmith-basics-", "signalsmith-basics"), ("stmlib-", "eurorack/stmlib"), ("oxo-synth2-", "oxo-synth2"), ("spectral-shift-", "spectralshift"), ("scintilla-fm1-", "scintilla-fm1"), ("qdelay-", "qdelay"), ("wolf-shaper-", "wolf-shaper")]
+                 ("surge-", "surge"), ("coopiano-", "coopiano"), ("open-spatial-delay-", "open-spatial-delay"), ("libmysofa-", "libmysofa"), ("droplets-", "droplets"), ("tapelectric-", "tapelectric"), ("oxygen-", "oxygen"), ("obxf-", "OB-Xf"), ("helm-", "helm"), ("signalsmith-basics-", "signalsmith-basics"), ("stmlib-", "eurorack/stmlib"), ("oxo-synth2-", "oxo-synth2"), ("spectral-shift-", "spectralshift"), ("scintilla-fm1-", "scintilla-fm1"), ("qdelay-", "qdelay"), ("wolf-shaper-", "wolf-shaper"), ("fire-", "fire")]
 
 
 def apply_patches():

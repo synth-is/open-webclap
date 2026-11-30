@@ -1,0 +1,35 @@
+Fire: the hooks the WebCLAP port needs (FIRE_HEADLESS).
+
+- FIRE_HEADLESS: FireAudioProcessor without its editor (module.wasm). The editor runs in the page (ui.wasm), not
+  in this module; hasEditor() and createEditor() are left out here and defined by the port's dsp_main.cpp instead.
+- FIRE_HEADLESS: PluginProcessor.cpp includes PluginEditor.h unconditionally (it is needed for createEditor());
+  under headless it must not, or the module would pull in the editor's GUI headers and sources.
+
+--- a/Source/PluginProcessor.cpp
++++ b/Source/PluginProcessor.cpp
+@@ -11,7 +11,9 @@
+ #include <map>
+ #include <set>
+ #include "DSP/DistortionLogic.h"
++#if !FIRE_HEADLESS
+ #include "PluginEditor.h"
++#endif
+ #include "Utility/StrictNumberParser.h"
+ #include "Utility/EditHistory.h"
+ #include "Utility/FrozenAudioState.h"
+@@ -6059,6 +6061,7 @@
+ }
+ 
+ //==============================================================================
++#if !FIRE_HEADLESS
+ bool FireAudioProcessor::hasEditor() const
+ {
+     return true; // (change this to false if you choose to not supply an editor)
+@@ -6068,6 +6071,7 @@
+ {
+     return new FireAudioProcessorEditor(*this);
+ }
++#endif
+ 
+ //==============================================================================
+ void FireAudioProcessor::getStateInformation(juce::MemoryBlock& destData)
