@@ -18,6 +18,7 @@ export type PluginEntry = {
     license: string
     bundled?: string // served by the site itself, for a plugin that is not in openDAW's catalogue
     panel?: boolean // a device panel of its own, shown above the window
+    window?: boolean // false: the device panel is the plugin's only view (no clap.gui), no window is shown
 }
 
 // what a downloaded bundle is saved as
@@ -245,6 +246,62 @@ export const Plugins: ReadonlyArray<PluginEntry> = [
         bundled: "/bundled/pearls.wclap.tar.gz", panel: true
     },
     {
+        id: "openrb-bass", name: "OpenRB 303", kind: "instrument",
+        description: "Bass line synth from OpenRB-338's ReBirth engine: the TB-303, played by notes or by its own 32 patterns",
+        clapId: "studio.opendaw.openrb.bass",
+        archive: "build/openrb/openrb-bass.wclap.tar.gz", build: "scripts/build-openrb.sh",
+        credit: "https://github.com/pingw33n/openrb-338", source: port("openrb"), license: "GPL-3.0-only",
+        bundled: "/bundled/openrb-bass.wclap.tar.gz", panel: true, window: false
+    },
+    {
+        id: "openrb-distortion", name: "OpenRB Distortion", kind: "audio-fx",
+        description: "OpenRB-338's distortion: a clipper and a family of waveshapers",
+        clapId: "studio.opendaw.openrb.distortion",
+        archive: "build/openrb/openrb-distortion.wclap.tar.gz", build: "scripts/build-openrb.sh",
+        credit: "https://github.com/pingw33n/openrb-338", source: port("openrb"), license: "GPL-3.0-only",
+        bundled: "/bundled/openrb-distortion.wclap.tar.gz", panel: true, window: false
+    },
+    {
+        id: "openrb-pcf", name: "OpenRB PCF", kind: "audio-fx",
+        description: "OpenRB-338's pattern controlled filter: 55 rhythmic envelope patterns on a low or band pass",
+        clapId: "studio.opendaw.openrb.pcf",
+        archive: "build/openrb/openrb-pcf.wclap.tar.gz", build: "scripts/build-openrb.sh",
+        credit: "https://github.com/pingw33n/openrb-338", source: port("openrb"), license: "GPL-3.0-only",
+        bundled: "/bundled/openrb-pcf.wclap.tar.gz", panel: true, window: false
+    },
+    {
+        id: "openrb-compressor", name: "OpenRB Compressor", kind: "audio-fx",
+        description: "OpenRB-338's compressor, linked stereo",
+        clapId: "studio.opendaw.openrb.compressor",
+        archive: "build/openrb/openrb-compressor.wclap.tar.gz", build: "scripts/build-openrb.sh",
+        credit: "https://github.com/pingw33n/openrb-338", source: port("openrb"), license: "GPL-3.0-only",
+        bundled: "/bundled/openrb-compressor.wclap.tar.gz", panel: true, window: false
+    },
+    {
+        id: "openrb-delay", name: "OpenRB Delay", kind: "audio-fx",
+        description: "OpenRB-338's tempo synced delay in 16ths or 8th triplets",
+        clapId: "studio.opendaw.openrb.delay",
+        archive: "build/openrb/openrb-delay.wclap.tar.gz", build: "scripts/build-openrb.sh",
+        credit: "https://github.com/pingw33n/openrb-338", source: port("openrb"), license: "GPL-3.0-only",
+        bundled: "/bundled/openrb-delay.wclap.tar.gz", panel: true, window: false
+    },
+    {
+        id: "openrb-808", name: "OpenRB 808", kind: "instrument",
+        description: "OpenRB-338's TR-808 with its factory kit or the samples you bring (ReBirth.dll or sample files), played by notes or by its own patterns",
+        clapId: "studio.opendaw.openrb.tr808",
+        archive: "build/openrb/openrb-808.wclap.tar.gz", build: "scripts/build-openrb.sh",
+        credit: "https://github.com/pingw33n/openrb-338", source: port("openrb"), license: "GPL-3.0-only",
+        bundled: "/bundled/openrb-808.wclap.tar.gz", panel: true, window: false
+    },
+    {
+        id: "openrb-909", name: "OpenRB 909", kind: "instrument",
+        description: "OpenRB-338's TR-909 with its factory kit or the samples you bring (ReBirth.dll or sample files), played by notes or by its own patterns",
+        clapId: "studio.opendaw.openrb.tr909",
+        archive: "build/openrb/openrb-909.wclap.tar.gz", build: "scripts/build-openrb.sh",
+        credit: "https://github.com/pingw33n/openrb-338", source: port("openrb"), license: "GPL-3.0-only",
+        bundled: "/bundled/openrb-909.wclap.tar.gz", panel: true, window: false
+    },
+    {
         id: "glitchfest", name: "Glitchfest", kind: "audio-fx",
         description: "Glitch effect: twelve rows of stutter, tape, pitch and more, blocks drawn into patterns on the transport",
         clapId: "studio.opendaw.commons.glitchfest",
@@ -266,7 +323,7 @@ export const Plugins: ReadonlyArray<PluginEntry> = [
         clapId: "com.zlaudio.zllimiter",
         archive: "build/zl-limiter/zl-limiter.wclap.tar.gz", build: "scripts/build-zl-limiter.sh",
         credit: "https://github.com/ZL-Audio/ZLLimiter", source: port("zl-limiter"), license: "AGPL-3.0",
-        panel: true
+        panel: true, window: false
     },
     {
         id: "zl-spectrum-equalizer", name: "ZL Spectrum Equalizer", kind: "audio-fx",
@@ -282,7 +339,7 @@ export const Plugins: ReadonlyArray<PluginEntry> = [
         clapId: "com.zlaudio.zlinflator",
         archive: "build/zl-inflator/zl-inflator.wclap.tar.gz", build: "scripts/build-zl-inflator.sh",
         credit: "https://github.com/ZL-Audio/ZLInflator", source: port("zl-inflator"), license: "GPL-3.0",
-        panel: true
+        panel: true, window: false
     },
     {
         id: "zl-warm", name: "ZL Warm", kind: "audio-fx",
@@ -290,7 +347,7 @@ export const Plugins: ReadonlyArray<PluginEntry> = [
         clapId: "com.zlaudio.zlwarm",
         archive: "build/zl-warm/zl-warm.wclap.tar.gz", build: "scripts/build-zl-warm.sh",
         credit: "https://github.com/ZL-Audio/ZLWarm", source: port("zl-warm"), license: "GPL-3.0",
-        panel: true
+        panel: true, window: false
     },
     {
         id: "zl-lmatch", name: "ZL Loudness Match", kind: "audio-fx",
@@ -298,7 +355,71 @@ export const Plugins: ReadonlyArray<PluginEntry> = [
         clapId: "com.zlaudio.zllmatch",
         archive: "build/zl-lmatch/zl-lmatch.wclap.tar.gz", build: "scripts/build-zl-lmatch.sh",
         credit: "https://github.com/ZL-Audio/ZLLMatch", source: port("zl-lmatch"), license: "GPL-3.0",
-        panel: true
+        panel: true, window: false
+    },
+    {
+        id: "prism-spectrum", name: "Prism Spectrum", kind: "audio-fx",
+        description: "FFT spectrum analyzer: calibrated dBFS levels, log, mel or linear scale, heatmap and fill modes, peak and pitch readouts",
+        clapId: "studio.opendaw.prism.spectrum",
+        archive: "build/prism/prism.wclap.tar.gz", build: "scripts/build-prism.sh",
+        credit: "https://github.com/Boof2015/prism", source: port("prism"), license: "GPL-3.0",
+        panel: true, window: false
+    },
+    {
+        id: "prism-oscilloscope", name: "Prism Oscilloscope", kind: "audio-fx",
+        description: "Waveform display that locks to the fundamental's pitch with sub-sample triggering",
+        clapId: "studio.opendaw.prism.oscilloscope",
+        archive: "build/prism/prism.wclap.tar.gz", build: "scripts/build-prism.sh",
+        credit: "https://github.com/Boof2015/prism", source: port("prism"), license: "GPL-3.0",
+        panel: true, window: false
+    },
+    {
+        id: "prism-vectorscope", name: "Prism Vectorscope", kind: "audio-fx",
+        description: "Stereo phase scope: XY, polar and M/S views, optionally in three colored bands",
+        clapId: "studio.opendaw.prism.vectorscope",
+        archive: "build/prism/prism.wclap.tar.gz", build: "scripts/build-prism.sh",
+        credit: "https://github.com/Boof2015/prism", source: port("prism"), license: "GPL-3.0",
+        panel: true, window: false
+    },
+    {
+        id: "prism-spectrogram", name: "Prism Spectrogram", kind: "audio-fx",
+        description: "Scrolling frequency over time display with stereo energy and frequency reassignment",
+        clapId: "studio.opendaw.prism.spectrogram",
+        archive: "build/prism/prism.wclap.tar.gz", build: "scripts/build-prism.sh",
+        credit: "https://github.com/Boof2015/prism", source: port("prism"), license: "GPL-3.0",
+        panel: true, window: false
+    },
+    {
+        id: "prism-vumeter", name: "Prism VU Meter", kind: "audio-fx",
+        description: "300 ms VU meter with an adjustable 0 VU reference and correlation, needles or bars",
+        clapId: "studio.opendaw.prism.vumeter",
+        archive: "build/prism/prism.wclap.tar.gz", build: "scripts/build-prism.sh",
+        credit: "https://github.com/Boof2015/prism", source: port("prism"), license: "GPL-3.0",
+        panel: true, window: false
+    },
+    {
+        id: "prism-lufsmeter", name: "Prism Loudness Meter", kind: "audio-fx",
+        description: "ITU-R BS.1770 momentary, short-term and integrated loudness with true peak",
+        clapId: "studio.opendaw.prism.lufsmeter",
+        archive: "build/prism/prism.wclap.tar.gz", build: "scripts/build-prism.sh",
+        credit: "https://github.com/Boof2015/prism", source: port("prism"), license: "GPL-3.0",
+        panel: true, window: false
+    },
+    {
+        id: "prism-waveform", name: "Prism Waveform", kind: "audio-fx",
+        description: "Scrolling waveform, mono or stereo, optionally colored by band energy",
+        clapId: "studio.opendaw.prism.waveform",
+        archive: "build/prism/prism.wclap.tar.gz", build: "scripts/build-prism.sh",
+        credit: "https://github.com/Boof2015/prism", source: port("prism"), license: "GPL-3.0",
+        panel: true, window: false
+    },
+    {
+        id: "prism-waterfall", name: "Prism Waterfall", kind: "audio-fx",
+        description: "Spectrum history as layered ridges over up to 30 seconds",
+        clapId: "studio.opendaw.prism.waterfall",
+        archive: "build/prism/prism.wclap.tar.gz", build: "scripts/build-prism.sh",
+        credit: "https://github.com/Boof2015/prism", source: port("prism"), license: "GPL-3.0",
+        panel: true, window: false
     },
     {
         id: "spectral-shift", name: "Spectral Shift", kind: "audio-fx",

@@ -7,3 +7,6 @@
 # The site (site/)
 /site/node_modules/
 /site/dist/
+
+# The Discord channel's webhook URL (discord/README.md), never committed
+/discord/.webhook

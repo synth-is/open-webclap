@@ -305,6 +305,29 @@ DEPS += [(directory + "/zldsp_fft", "ZL-Audio/zldsp_fft", "dfc50e6c39680d9ee04fb
           lambda p: p.startswith("src/") or p == "LICENSE.md")
          for directory in ("zl-compressor", "zl-spectrum-equalizer")]
 
+# OpenRB-338 (pingw33n) at main at the time of writing: the engine crate and the song format crate it uses, with the
+# workspace manifest they inherit from. GPL-3.0-only. Nothing of Propellerhead's (assets/Standard.rbm stays upstream):
+# the ports are the 303 and the effects, which need no samples.
+DEPS += [
+    ("openrb-338", "pingw33n/openrb-338", "cbca4492c0224dffaa477346bc8860559f3d853f",
+     lambda p: p.startswith(("crates/orb-engine/src/", "crates/rbs/src/"))
+     or p in ("Cargo.toml", "crates/orb-engine/Cargo.toml", "crates/rbs/Cargo.toml", "LICENSE", "README.md")),
+]
+
+# Prism (Boof2015) at main at the time of writing: the analyzers' native DSP (native/src, no N-API), the plugin's
+# scope engines the port's follow (plugin/Source/*Engine.h), and the plugin webview's React UI with the renderer code
+# it imports, and the reference analysis' vendored decoders and resampler (dr_libs, r8brain). GPL-3.0.
+PRISM_DSP = ("dsp_utils", "spectrum", "oscilloscope", "vumeter", "lufsmeter", "vectorscope", "spectrogram", "waveform",
+             "waterfall", "multiband", "reference_analysis")
+DEPS += [
+    ("prism", "Boof2015/prism", "49721802252b115d169e353c98b27408daa5e2b7",
+     lambda p: p.startswith(("src/plugin-ui/", "src/renderer/", "src/shared/", "src/types/"))
+     or any(p in ("native/src/%s.h" % n, "native/src/%s.cpp" % n) for n in PRISM_DSP)
+     or p.startswith("native/vendor/") or (p.startswith("plugin/Source/") and p.endswith("Engine.h"))
+     or p in ("LICENSE", "README.md", "THIRD_PARTY_NOTICES.md", "package.json", "package-lock.json",
+              "vite.plugin-ui.config.ts", "tsconfig.json")),
+]
+
 # (package, {file in the package: name in external/fonts})
 FONT_PACKAGES = [
     ("https://registry.npmjs.org/dejavu-fonts-ttf/-/dejavu-fonts-ttf-2.37.3.tgz",
@@ -316,6 +339,11 @@ FONT_PACKAGES = [
       "package/500Medium/Inter_500Medium.ttf": "Inter-Medium.ttf",
       "package/500Medium_Italic/Inter_500Medium_Italic.ttf": "Inter-MediumItalic.ttf",
       "package/LICENSE_FONT": "Inter-LICENSE"}),
+    # Rubik (Hubert and Fischer), OFL-1.1: openDAW's font, in the windows restyled after its device panels
+    ("https://registry.npmjs.org/@expo-google-fonts/rubik/-/rubik-0.4.2.tgz",
+     {"package/400Regular/Rubik_400Regular.ttf": "Rubik-Regular.ttf",
+      "package/500Medium/Rubik_500Medium.ttf": "Rubik-Medium.ttf",
+      "package/LICENSE_FONT": "Rubik-LICENSE"}),
 ]
 
 # Spectral Shift and its deps, at the pins of spectralshift v0.1.1 (2026-01-12): stretch main HEAD then was
@@ -498,7 +526,14 @@ def fetch_fonts():
 
 # patches/<prefix>-*.patch apply to external/<directory>
 PATCH_TARGETS = [("juce-", "JUCE"), ("six-sines-", "six-sines"), ("ripplerx-", "ripplerx"), ("odin2-", "odin2"),
-                 ("surge-", "surge"), ("coopiano-", "coopiano"), ("open-spatial-delay-", "open-spatial-delay"), ("libmysofa-", "libmysofa"), ("droplets-", "droplets"), ("tapelectric-", "tapelectric"), ("oxygen-", "oxygen"), ("obxf-", "OB-Xf"), ("helm-", "helm"), ("signalsmith-basics-", "signalsmith-basics"), ("stmlib-", "eurorack/stmlib"), ("oxo-synth2-", "oxo-synth2"), ("spectral-shift-", "spectralshift"), ("scintilla-fm1-", "scintilla-fm1"), ("qdelay-", "qdelay"), ("wolf-shaper-", "wolf-shaper"), ("fire-", "fire")]
+                 ("surge-", "surge"), ("coopiano-", "coopiano"), ("open-spatial-delay-", "open-spatial-delay"),
+                 ("libmysofa-", "libmysofa"), ("droplets-", "droplets"), ("tapelectric-", "tapelectric"), ("oxygen-", "oxygen"),
+                 ("obxf-", "OB-Xf"), ("helm-", "helm"), ("signalsmith-basics-", "signalsmith-basics"),
+                 ("stmlib-", "eurorack/stmlib"), ("oxo-synth2-", "oxo-synth2"),
+                 ("openrb-338-", "openrb-338"), ("prism-", "prism"),
+                 # synth.is ports
+                 ("spectral-shift-", "spectralshift"), ("scintilla-fm1-", "scintilla-fm1"), ("qdelay-", "qdelay"),
+                 ("wolf-shaper-", "wolf-shaper"), ("fire-", "fire")] + [(d + "-", d) for d, _, _ in ZL]
 
 
 def apply_patches():
